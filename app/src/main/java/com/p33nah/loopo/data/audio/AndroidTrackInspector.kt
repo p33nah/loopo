@@ -7,11 +7,21 @@ import android.media.MediaFormat
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.provider.DocumentsContract
-import com.p33nah.loopo.domain.model.TrackId
-import com.p33nah.loopo.domain.model.AudioContainer
-import com.p33nah.loopo.domain.model.TrackInfo
 import com.p33nah.loopo.domain.audio.PcmDecoderResult
+import com.p33nah.loopo.domain.model.AudioContainer
+import com.p33nah.loopo.domain.model.MediaKind
+import com.p33nah.loopo.domain.model.TrackId
+import com.p33nah.loopo.domain.model.TrackInfo
 import java.io.IOException
+
+private val videoExtensions = setOf("3gp", "3gpp", "m4v", "mkv", "mov", "mp4", "webm")
+
+internal fun mediaKindForSource(extension: String, mimeType: String?): MediaKind = when {
+	mimeType?.startsWith("video/") == true -> MediaKind.VIDEO
+	mimeType?.startsWith("audio/") == true -> MediaKind.AUDIO
+	extension in videoExtensions -> MediaKind.VIDEO
+	else -> MediaKind.AUDIO
+}
 
 class AndroidTrackInspector(context: Context) {
 	private val appContext = context.applicationContext
@@ -23,8 +33,13 @@ class AndroidTrackInspector(context: Context) {
 			val displayName = sourceMetadata.displayName
 			val extension = displayName.substringAfterLast('.', "").lowercase()
 			val resolverMimeType = resolver.getType(uri)
-			val container = containerFor(extension, resolverMimeType)
-				?: return TrackInspection.Failed(TrackInspection.Reason.UNSUPPORTED)
+			val mediaKind = mediaKindForSource(extension, resolverMimeType)
+			val container = if (mediaKind == MediaKind.VIDEO) {
+				AudioContainer.MEDIA_CODEC
+			} else {
+				containerFor(extension, resolverMimeType)
+					?: return TrackInspection.Failed(TrackInspection.Reason.UNSUPPORTED)
+			}
 			val metadata = if (container == AudioContainer.WAV) {
 				when (val opened = WavPcmDecoder.open(resolver, uri)) {
 					is PcmDecoderResult.Failed -> return TrackInspection.Failed(opened.reason.toInspectionReason())
@@ -47,6 +62,7 @@ class AndroidTrackInspector(context: Context) {
 					uri = uri,
 					displayName = displayName,
 					container = container,
+					mediaKind = mediaKind,
 					durationFrames = metadata.frames,
 					sampleRate = metadata.sampleRate,
 					channelCount = metadata.channels,

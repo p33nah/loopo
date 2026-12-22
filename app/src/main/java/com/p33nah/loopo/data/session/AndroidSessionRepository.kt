@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.p33nah.loopo.domain.model.AudioContainer
 import com.p33nah.loopo.domain.model.LoopRegion
+import com.p33nah.loopo.domain.model.MediaKind
 import com.p33nah.loopo.domain.model.PlaybackRate
 import com.p33nah.loopo.domain.model.SessionLoadOutcome
 import com.p33nah.loopo.domain.model.SessionRepository
@@ -45,7 +46,7 @@ class AndroidSessionRepository(context: Context) : SessionRepository {
 		SessionSaveOutcome.StorageFailure
 	}
 
-	private fun encode(session: SessionState): String {
+	internal fun encode(session: SessionState): String {
 		val source = session.source
 		return JSONObject()
 			.put("version", session.schemaVersion)
@@ -57,6 +58,7 @@ class AndroidSessionRepository(context: Context) : SessionRepository {
 			.put("sampleRate", source.sampleRate)
 			.put("channels", source.channelCount)
 			.put("container", source.container.name)
+			.put("mediaKind", source.mediaKind.name)
 			.put("position", session.positionFrame)
 			.put("rate", session.playbackRate.percent)
 			.put("loopA", session.loop.aFrame)
@@ -69,7 +71,7 @@ class AndroidSessionRepository(context: Context) : SessionRepository {
 			.toString()
 	}
 
-	private fun decode(raw: String): SessionState {
+	internal fun decode(raw: String): SessionState {
 		val json = JSONObject(raw)
 		val version = json.getInt("version")
 		if (version != SessionState.CURRENT_SCHEMA_VERSION) throw IllegalArgumentException("Unsupported session version")
@@ -79,6 +81,7 @@ class AndroidSessionRepository(context: Context) : SessionRepository {
 			sizeBytes = json.optionalLong("size"), modifiedAtMillis = json.optionalLong("modified"),
 			durationFrames = duration, sampleRate = json.getInt("sampleRate"),
 			channelCount = json.getInt("channels"), container = AudioContainer.valueOf(json.getString("container")),
+			mediaKind = if (json.has("mediaKind")) MediaKind.valueOf(json.getString("mediaKind")) else MediaKind.AUDIO,
 		)
 		val viewport = WaveformViewport(json.getLong("viewStart"), json.getLong("viewFrames"), duration)
 		return SessionState(

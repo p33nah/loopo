@@ -61,6 +61,7 @@ data class SessionSource(
 	val sampleRate: Int,
 	val channelCount: Int,
 	val container: AudioContainer,
+	val mediaKind: MediaKind = MediaKind.AUDIO,
 ) {
 	init {
 		require(uri.isNotBlank())
@@ -74,7 +75,7 @@ data class SessionSource(
 	fun matches(candidate: TrackInfo): SourceMatch {
 		if (uri != candidate.uri.toString()) return SourceMatch.Different
 		if (durationFrames != candidate.durationFrames || sampleRate != candidate.sampleRate ||
-			channelCount != candidate.channelCount || container != candidate.container
+			channelCount != candidate.channelCount || container != candidate.container || mediaKind != candidate.mediaKind
 		) return SourceMatch.Different
 		if (sizeBytes != null && candidate.sourceSizeBytes != null && sizeBytes != candidate.sourceSizeBytes) {
 			return SourceMatch.Different
@@ -93,7 +94,7 @@ data class SessionSource(
 			uri = track.uri.toString(), displayName = track.displayName,
 			sizeBytes = track.sourceSizeBytes, modifiedAtMillis = track.sourceModifiedAtMillis,
 			durationFrames = track.durationFrames, sampleRate = track.sampleRate,
-			channelCount = track.channelCount, container = track.container,
+			channelCount = track.channelCount, container = track.container, mediaKind = track.mediaKind,
 		)
 	}
 }

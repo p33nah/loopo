@@ -604,7 +604,7 @@ private fun TrackInfo.formatSummary(): String {
 }
 
 private fun TrackInspection.Reason.message(): String = when (this) {
-	TrackInspection.Reason.UNSUPPORTED -> "Formato non supportato. Scegli un MP3, WAV o FLAC."
+	TrackInspection.Reason.UNSUPPORTED -> "Formato audio non supportato. Scegli un MP3, WAV, FLAC o un video compatibile."
 	TrackInspection.Reason.UNSUPPORTED_CHANNEL_LAYOUT -> "Il brano deve essere mono o stereo."
 	TrackInspection.Reason.NO_AUDIO_TRACK -> "Il file non contiene una traccia audio leggibile."
 	TrackInspection.Reason.INVALID_METADATA -> "Non riesco a leggere durata o formato del brano."

@@ -78,7 +78,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
 						viewport = viewport,
 						onOpenTrack = {
 							cancelVoice()
-							openDocument.launch(arrayOf("audio/*", "application/octet-stream"))
+							openDocument.launch(arrayOf("audio/*", "video/*", "application/octet-stream"))
 						},
 						onViewportChange = viewModel::updateViewport,
 						onTogglePlayback = {

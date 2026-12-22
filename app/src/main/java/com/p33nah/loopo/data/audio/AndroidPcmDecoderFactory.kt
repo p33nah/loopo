@@ -11,6 +11,6 @@ class AndroidPcmDecoderFactory(context: Context) {
 
 	fun open(container: AudioContainer, uri: Uri): PcmDecoderResult = when (container) {
 		AudioContainer.WAV -> WavPcmDecoder.open(appContext.contentResolver, uri)
-		AudioContainer.MP3, AudioContainer.FLAC -> MediaCodecPcmDecoder.open(appContext, uri)
+		AudioContainer.MP3, AudioContainer.FLAC, AudioContainer.MEDIA_CODEC -> MediaCodecPcmDecoder.open(appContext, uri)
 	}
 }

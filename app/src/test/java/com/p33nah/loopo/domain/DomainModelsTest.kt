@@ -3,6 +3,7 @@ package com.p33nah.loopo.domain
 import android.net.Uri
 import com.p33nah.loopo.domain.model.AudioContainer
 import com.p33nah.loopo.domain.model.LoopRegion
+import com.p33nah.loopo.domain.model.MediaKind
 import com.p33nah.loopo.domain.model.PlaybackRate
 import com.p33nah.loopo.domain.model.SessionSource
 import com.p33nah.loopo.domain.model.SourceMatch
@@ -87,6 +88,7 @@ class DomainModelsTest {
 		assertEquals(SourceMatch.Different, stored.matches(track(uri = "content://audio/item/2", size = 100, modified = 200)))
 		assertEquals(SourceMatch.Different, stored.matches(track(size = 101, modified = 200)))
 		assertEquals(SourceMatch.Unverified, stored.matches(track(size = null, modified = null)))
+		assertEquals(SourceMatch.Different, stored.matches(track(size = 100, modified = 200, mediaKind = MediaKind.VIDEO)))
 	}
 
 	@Test
@@ -106,6 +108,7 @@ class DomainModelsTest {
 		uri: String = "content://audio/item/1",
 		size: Long?,
 		modified: Long?,
+		mediaKind: MediaKind = MediaKind.AUDIO,
 	) = TrackInfo(
 		id = TrackId("track"),
 		uri = Uri.parse(uri),
@@ -117,5 +120,6 @@ class DomainModelsTest {
 		sourceMimeType = "audio/wav",
 		sourceSizeBytes = size,
 		sourceModifiedAtMillis = modified,
+		mediaKind = mediaKind,
 	)
 }

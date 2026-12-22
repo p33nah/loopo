@@ -1,4 +1,14 @@
-# First release readiness
+# Release verification
+
+## Loopo 0.0.2
+
+[Loopo v0.0.2](https://github.com/p33nah/loopo/releases/tag/v0.0.2) is the official release published on 2026-12-22. Its tag points to `64f745785114adb2ec2a214873be2a8229aa7664`. The Android version code is 2. [Release workflow](https://github.com/p33nah/loopo/actions/runs/51078245935)
+
+- CI passed Android build, tests, lint, packaging, both native sanitizer jobs, and instrumentation on API 26 and 36. The video tests cover MP4 H.264/AAC, WebM VP8/Vorbis, paused seeks, fullscreen controls, zoom, A/B looping, and background return. [Main verification](https://github.com/p33nah/loopo/actions/runs/51076214985)
+- The public APK SHA-256 is `069d34fde0ac32e318da7a3b51aae4be34f28b16853957918f7006ac2bf5b0ab`. The signing certificate matches the 0.0.1 distribution identity. Independent APK signature, alignment, and packaging checks passed. The publicly downloaded Italian model matched its pinned SHA-256.
+- A clean install on a Xiaomi 24116RACCG with Android 15 (API 35), ARM64, and 4 KiB pages opened the test MP4. Reinstalling the signed APK preserved the paused session at 0:14 and 67%. The installed APK matched the public asset byte for byte.
+
+## Loopo 0.0.1
 
 Status on 2026-11-19 is **official v0.0.1 release published**. [Version 0.0.1](https://github.com/p33nah/loopo/releases/tag/v0.0.1) is public with `draft=false` and `prerelease=false`. The owner accepted the documented coverage limits within this release's scope. Signed installation, same-key replacement, production model setup, cancellation, retry, and cached offline initialization passed. The owner confirmed a voice command setting the signed app to 80%. The owner chose an encrypted Desktop backup on the same PC, with recovery credentials stored separately. [Release record #77](https://github.com/p33nah/loopo/issues/77) records the verification and publication.
 

@@ -1,8 +1,14 @@
 # Changelog
 
-## Unreleased
+## [0.0.2](https://github.com/p33nah/loopo/releases/tag/v0.0.2) · 2026-12-22
 
-The first official version is planned as `0.0.1`. Release hardening is in progress. No compatibility claim is made until the checks in [release readiness](docs/release-readiness.md) have evidence.
+- Open local audio and video from the same picker. Study a video's audio with the waveform, A/B loops, and pitch-preserving speed control.
+- Drag the mini-player to another corner or open the video in fullscreen. Zoom in with two fingers, pan, and double-tap to reset the view.
+- Keep the picture synchronized through seeks and loops. When Loopo moves to the background, audio continues and the picture catches up on return.
+- Use existing Italian voice commands in fullscreen. The screen stays on during foreground video playback.
+- Verify MP4 H.264/AAC and WebM VP8/Vorbis on Android API 26 and 36.
+
+## [0.0.1](https://github.com/p33nah/loopo/releases/tag/v0.0.1) · 2026-11-19
 
 - Add layered native, JVM, and Android verification and continuous integration.
 - Add MIT licensing, contribution guidance, security reporting, and a signed draft-release workflow.

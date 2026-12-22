@@ -87,6 +87,7 @@ internal object VideoFrameRenderer {
 		var outputEnded = false
 		var receivedOutput = false
 		var decodedFrame = false
+		var presentedFrame = false
 		var activityAtMs = SystemClock.elapsedRealtime()
 
 		while (true) {
@@ -101,6 +102,7 @@ internal object VideoFrameRenderer {
 				pending = null
 				inputEnded = false
 				outputEnded = false
+				presentedFrame = false
 				activityAtMs = SystemClock.elapsedRealtime()
 			}
 			before = sample
@@ -114,7 +116,12 @@ internal object VideoFrameRenderer {
 			}
 			if (pending != null || outputEnded) {
 				if (!decodedFrame) throw IOException("Video track has no decodable frames")
-				candidate?.let { codec.releaseOutputBuffer(it.index, true) }
+				val frame = candidate ?: pending?.takeUnless { presentedFrame }
+				if (frame != null) {
+					codec.releaseOutputBuffer(frame.index, true)
+					presentedFrame = true
+					if (frame === pending) pending = null
+				}
 				candidate = null
 				playback.first {
 					it.positionFrame != sample.positionFrame || it.isPlaying != sample.isPlaying
@@ -126,7 +133,10 @@ internal object VideoFrameRenderer {
 			if (!inputEnded) inputEnded = queueInput(extractor, codec)
 			when (val index = codec.dequeueOutputBuffer(info, DEQUEUE_TIMEOUT_US)) {
 				MediaCodec.INFO_TRY_AGAIN_LATER -> {
-					candidate?.let { codec.releaseOutputBuffer(it.index, true) }
+					candidate?.let {
+						codec.releaseOutputBuffer(it.index, true)
+						presentedFrame = true
+					}
 					candidate = null
 					if (SystemClock.elapsedRealtime() - activityAtMs > DECODER_STALL_MS) {
 						throw IOException("Timed out decoding video")
@@ -141,7 +151,8 @@ internal object VideoFrameRenderer {
 					receivedOutput = true
 					activityAtMs = SystemClock.elapsedRealtime()
 					outputEnded = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
-					if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+					val emptyEnd = outputEnded && info.size == 0
+					if (!emptyEnd && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
 						decodedFrame = true
 						pending = OutputFrame(index, info.presentationTimeUs)
 					} else {

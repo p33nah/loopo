@@ -103,10 +103,14 @@ class VideoStudyIntegrationTest {
 			assertEquals(zoomed, full.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
 			playPause.performClick()
 			compose.waitUntil(20_000) { study.playbackState.value.isPlaying && texture(scenario).keepScreenOn }
+			val paused = runBlocking { withTimeout(10_000) { session.pauseForVoice() } }
+			assertEquals(VoicePauseOutcome.Paused(wasPlaying = true), paused)
+			compose.waitUntil(20_000) { !texture(scenario).keepScreenOn }
 			assertTrue(runBlocking { withTimeout(10_000) { session.setVoiceRate(PlaybackRate(75)) { true } } })
 			compose.onNodeWithText("75%").assertIsDisplayed()
 			compose.onNodeWithText("Loop attivo").assertIsDisplayed()
-			repeat(3) {
+			playPause.performClick()
+			repeat(6) {
 				awaitColor(scenario, FrameColor.GREEN)
 				awaitColor(scenario, FrameColor.RED)
 			}
@@ -115,9 +119,6 @@ class VideoStudyIntegrationTest {
 			assertSame(texture, texture(scenario))
 			mini.performClick()
 
-			val paused = runBlocking { withTimeout(10_000) { session.pauseForVoice() } }
-			assertEquals(VoicePauseOutcome.Paused(wasPlaying = true), paused)
-			compose.waitUntil(20_000) { !texture(scenario).keepScreenOn }
 			assertTrue(runBlocking { withTimeout(10_000) { session.requestVoiceRestart { true } } })
 			assertAdvancesInBackground(scenario, study)
 			full.assertIsDisplayed()
@@ -183,15 +184,20 @@ class VideoStudyIntegrationTest {
 	}
 
 	private fun awaitColor(scenario: ActivityScenario<MainActivity>, expected: FrameColor) {
-		compose.waitUntil(15_000) {
-			var color: Int? = null
-			scenario.onActivity { activity ->
-				activity.window.decorView.videoTexture()?.getBitmap(1, 1)?.let { bitmap ->
-					color = bitmap.getPixel(0, 0)
-					bitmap.recycle()
+		var color: Int? = null
+		try {
+			compose.waitUntil(15_000) {
+				scenario.onActivity { activity ->
+					activity.window.decorView.videoTexture()?.getBitmap(1, 1)?.let { bitmap ->
+						color = bitmap.getPixel(0, 0)
+						bitmap.recycle()
+					}
 				}
+				color?.let(expected::matches) == true
 			}
-			color?.let(expected::matches) == true
+		} catch (failure: androidx.compose.ui.test.ComposeTimeoutException) {
+			val lastColor = color?.toUInt()?.toString(16)
+			throw AssertionError("Expected $expected video frame, last ARGB pixel: $lastColor", failure)
 		}
 	}
 

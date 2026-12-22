@@ -27,7 +27,7 @@ class MediaCodecPcmDecoder private constructor(
 	private val info = MediaCodec.BufferInfo()
 	private var inputEnded = false
 	private var outputEnded = false
-	private var seekTargetFrame: Long? = null
+	private var seekTargetFrame: Long? = 0
 	private var pendingSamples = FloatArray(0)
 	private var pendingOffset = 0
 	private var pendingCount = 0
@@ -142,9 +142,13 @@ class MediaCodecPcmDecoder private constructor(
 							val targetFrame = seekTargetFrame
 							val originFrame = framesFromDurationMicros(firstSampleTimeUs, format.sampleRate)
 								?: return DecodeResult.Failed(PcmDecodeFailure.INVALID_FILE)
-							val absoluteFrame = framesFromDurationMicros(info.presentationTimeUs, format.sampleRate)
+							val absoluteFrame = frameFromPresentationTime(info.presentationTimeUs)
 								?: return DecodeResult.Failed(PcmDecodeFailure.INVALID_FILE)
-							val outputStartFrame = absoluteFrame - originFrame
+							val outputStartFrame = try {
+								Math.subtractExact(absoluteFrame, originFrame)
+							} catch (_: ArithmeticException) {
+								return DecodeResult.Failed(PcmDecodeFailure.INVALID_FILE)
+							}
 							val outputEndFrame = try {
 								Math.addExact(outputStartFrame, totalFrames.toLong())
 							} catch (_: ArithmeticException) {
@@ -184,6 +188,12 @@ class MediaCodecPcmDecoder private constructor(
 			}
 		}
 		return DecodeResult.Failed(PcmDecodeFailure.READ_FAILED)
+	}
+
+	private fun frameFromPresentationTime(timeUs: Long): Long? = when {
+		timeUs >= 0 -> framesFromDurationMicros(timeUs, format.sampleRate)
+		timeUs == Long.MIN_VALUE -> null
+		else -> framesFromDurationMicros(-timeUs, format.sampleRate)?.let { -it }
 	}
 
 	private fun append(samples: FloatArray) {
@@ -253,11 +263,11 @@ class MediaCodecPcmDecoder private constructor(
 						return PcmDecoderResult.Failed(PcmDecodeFailure.UNSUPPORTED_FORMAT)
 					}
 				extractor.selectTrack(audioTrack)
-				val firstSampleTimeUs = extractor.sampleTime
-				if (firstSampleTimeUs < 0) {
+				if (extractor.sampleTrackIndex < 0) {
 					extractor.release()
 					return PcmDecoderResult.Failed(PcmDecodeFailure.INVALID_FILE)
 				}
+				val firstSampleTimeUs = extractor.sampleTime.coerceAtLeast(0)
 				codec = MediaCodec.createDecoderByType(mime)
 				codec.configure(trackFormat, null, null, 0)
 				codec.start()

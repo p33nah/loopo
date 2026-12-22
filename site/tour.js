@@ -4,11 +4,11 @@ const steps = [
     label: "Brano",
     eyebrow: "Apri un file",
     title: "Scegli un brano",
-    body: "Tocca «Scegli un brano» e apri un file MP3, WAV o FLAC sul telefono. Loopo ti mostra la forma d’onda per trovare il passaggio che vuoi studiare.",
+    body: "Tocca «Scegli un brano» e apri un file MP3, WAV, FLAC o un video locale. Usa la forma d’onda per trovare il passaggio che vuoi studiare.",
     image: "studio-loop.png",
     imageAlt: "Forma d’onda del brano aperto in Loopo",
     caption: "La forma d’onda del brano",
-    note: "I tuoi brani restano sul dispositivo. Puoi iniziare senza creare un account.",
+    note: "Se apri un video, trascina il mini-player o toccalo per passare a schermo intero. Usa due dita per ingrandire e tocca due volte per ripristinare l’inquadratura.",
   },
   {
     id: "loop",
@@ -57,7 +57,7 @@ const steps = [
   {
     id: "installa",
     label: "Installa",
-    eyebrow: "Versione 0.0.1 · APK ufficiale",
+    eyebrow: "Versione 0.0.2 · APK ufficiale",
     title: "Installa Loopo su Android",
     body: "Apri questa pagina sul tuo telefono e scarica l’APK ufficiale di Loopo.",
     instructions: [

@@ -14,8 +14,9 @@ SITE = ROOT / "site"
 INDEX = SITE / "index.html"
 TOUR = SITE / "tour.js"
 WORKFLOW = ROOT / ".github" / "workflows" / "pages.yml"
-APK_URL = "https://github.com/p33nah/loopo/releases/download/v0.0.1/loopo-v0.0.1.apk"
-RELEASE_URL = "https://github.com/p33nah/loopo/releases/tag/v0.0.1"
+RELEASE_VERSION = "v0.0.2"
+APK_URL = f"https://github.com/p33nah/loopo/releases/download/{RELEASE_VERSION}/loopo-{RELEASE_VERSION}.apk"
+RELEASE_URL = f"https://github.com/p33nah/loopo/releases/tag/{RELEASE_VERSION}"
 
 
 class LocalReferences(HTMLParser):
@@ -66,9 +67,9 @@ def main():
             errors.append(f"Missing tutorial image: assets/{asset}")
 
     if APK_URL not in html:
-        errors.append("The official v0.0.1 APK link is missing or changed.")
+        errors.append(f"The official {RELEASE_VERSION} APK link is missing or changed.")
     if RELEASE_URL not in html:
-        errors.append("The official v0.0.1 release link is missing or changed.")
+        errors.append(f"The official {RELEASE_VERSION} release link is missing or changed.")
     if "path: site" not in WORKFLOW.read_text(encoding="utf-8"):
         errors.append("The Pages workflow must publish the site/ directory.")
 

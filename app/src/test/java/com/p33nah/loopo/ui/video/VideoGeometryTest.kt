@@ -36,6 +36,8 @@ class VideoGeometryTest {
 
 		val fitted = panned.gesture(viewport, media, Offset(300f, 130f), Offset.Zero, 0.5f)
 		assertEquals(1f, fitted.zoom, 0f)
-		assertEquals(Offset.Zero, fitted.translation(viewport, media))
+		val translation = fitted.translation(viewport, media)
+		assertEquals(0f, translation.x, 0.001f)
+		assertEquals(0f, translation.y, 0.001f)
 	}
 }

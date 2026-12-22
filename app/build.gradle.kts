@@ -7,7 +7,11 @@ plugins {
 
 android {
 	namespace = "com.p33nah.loopo"
-	compileSdk = libs.versions.compile.sdk.get().toInt()
+	compileSdk {
+		version = release(libs.versions.compile.sdk.get().toInt()) {
+			minorApiLevel = 1
+		}
+	}
 	ndkVersion = "27.0.12077973"
 
 	defaultConfig {

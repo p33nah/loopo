@@ -40,10 +40,10 @@ private class Mp4Boxes(private val channel: FileChannel) {
 			val media = child(track, "mdia") ?: continue
 			val handler = child(media, "hdlr")?.let { read(it.body + 8, 4, it.end)?.type() }
 			if (handler != "soun" && handler != "vide") continue
-			val id = child(track, "tkhd")?.let(::headerField)
+			val id = child(track, "tkhd")?.let(::headerField)?.toInt()
 			val isAudio = handler == "soun"
-			if (isAudio && (audio != null || audioId != null && id != audioId.toLong())) continue
-			if (!isAudio && (video != null || videoId != null && id != videoId.toLong())) continue
+			if (isAudio && (audio != null || audioId != null && id != audioId)) continue
+			if (!isAudio && (video != null || videoId != null && id != videoId)) continue
 			val offset = trackOffset(track, media, movieScale, isAudio)
 			if (isAudio) audio = offset else video = offset
 			if (audio != null && video != null) break
@@ -57,8 +57,8 @@ private class Mp4Boxes(private val channel: FileChannel) {
 		val version = header.getInt() ushr 24
 		val count = header.getInt()
 		if (version !in 0..1 || count !in 1..2) return 0
-		// Android 10 already applies the single-entry shift to video timestamps.
-		if (!audio && count == 1 && Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) return 0
+		// The platform handles single-entry audio priming and, on Android 10, single-entry video shifts.
+		if (count == 1 && (audio || Build.VERSION.SDK_INT == Build.VERSION_CODES.Q)) return 0
 		val entrySize = if (version == 1) 20 else 12
 		val first = read(list.body + 8, entrySize, list.end) ?: return 0
 		val (delay, start) = if (count == 2) {

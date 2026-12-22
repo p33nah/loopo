@@ -33,12 +33,15 @@ internal object VideoFrameRenderer {
 		try {
 			extractor.setDataSource(context.applicationContext, track.uri, null)
 			val audioIndex = extractor.firstTrackWithMimePrefix("audio/")
+			val audioId = extractor.getTrackFormat(audioIndex).integer(MediaFormat.KEY_TRACK_ID)
 			extractor.selectTrack(audioIndex)
-			val audioStartUs = extractor.sampleTime.coerceAtLeast(0)
+			val audioTimestampUs = extractor.sampleTime.coerceAtLeast(0)
 			extractor.unselectTrack(audioIndex)
 			val videoIndex = extractor.firstTrackWithMimePrefix("video/")
 			extractor.selectTrack(videoIndex)
 			val inputFormat = extractor.getTrackFormat(videoIndex)
+			val edits = LegacyMp4Edits.read(context, track.uri, audioId, inputFormat.integer(MediaFormat.KEY_TRACK_ID))
+			val audioStartUs = Math.addExact(audioTimestampUs, Math.subtractExact(edits.audioOffsetUs, edits.videoOffsetUs))
 			val mime = inputFormat.getString(MediaFormat.KEY_MIME) ?: throw IOException("Missing video MIME type")
 			val rotation = inputFormat.integer(MediaFormat.KEY_ROTATION) ?: 0
 			val inputRatio = displayRatio(inputFormat, inputFormat, rotation)
@@ -48,7 +51,7 @@ internal object VideoFrameRenderer {
 			try {
 				val initial = playback.value
 				val initialUs = sourceTimeUs(initial, track, audioStartUs)
-				extractor.seekTo(initialUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+				extractor.seekTo(initialUs.coerceAtLeast(0), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
 				codec.configure(inputFormat, surface, null, 0)
 				codec.start()
 				present(extractor, codec, playback, initial, initialUs, track, audioStartUs, onFormatChanged = {
@@ -96,7 +99,7 @@ internal object VideoFrameRenderer {
 			val timeUs = sourceTimeUs(sample, track, audioStartUs)
 			val pausedSeek = !before.isPlaying && !sample.isPlaying && timeUs != beforeUs
 			if (timeUs < beforeUs || timeUs - beforeUs > SEEK_JUMP_US || pausedSeek) {
-				extractor.seekTo(timeUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+				extractor.seekTo(timeUs.coerceAtLeast(0), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
 				if (receivedOutput) codec.flush() else restartCodec()
 				candidate = null
 				pending = null

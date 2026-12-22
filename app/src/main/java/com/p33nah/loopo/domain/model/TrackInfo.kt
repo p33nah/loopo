@@ -9,6 +9,12 @@ enum class AudioContainer {
 	MP3,
 	WAV,
 	FLAC,
+	MEDIA_CODEC,
+}
+
+enum class MediaKind {
+	AUDIO,
+	VIDEO,
 }
 
 data class TrackInfo(
@@ -22,6 +28,7 @@ data class TrackInfo(
 	val sourceMimeType: String,
 	val sourceSizeBytes: Long? = null,
 	val sourceModifiedAtMillis: Long? = null,
+	val mediaKind: MediaKind = MediaKind.AUDIO,
 ) {
 	init {
 		require(durationFrames > 0)

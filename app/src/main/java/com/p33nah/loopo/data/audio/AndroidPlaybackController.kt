@@ -15,6 +15,7 @@ import com.p33nah.loopo.domain.audio.PlaybackError
 import com.p33nah.loopo.domain.audio.PlaybackSnapshot
 import com.p33nah.loopo.domain.audio.PlaybackRestoreSettings
 import com.p33nah.loopo.domain.model.LoopRegion
+import com.p33nah.loopo.domain.model.MediaKind
 import com.p33nah.loopo.domain.model.PlaybackRate
 import com.p33nah.loopo.domain.model.TrackInfo
 import com.p33nah.loopo.platform.audio.NativePlaybackBridge
@@ -744,8 +745,9 @@ class AndroidPlaybackController(context: Context) {
 	}
 
 	private suspend fun monitorPlayback() {
+		val intervalMs = if (track?.mediaKind == MediaKind.VIDEO) VIDEO_MONITOR_INTERVAL_MS else MONITOR_INTERVAL_MS
 		while (true) {
-			delay(MONITOR_INTERVAL_MS)
+			delay(intervalMs)
 			transitionMutex.withLock {
 				val handle = engineHandle
 				val currentTrack = track ?: return
@@ -979,6 +981,7 @@ class AndroidPlaybackController(context: Context) {
 		const val PUMP_DELAY_MS = 4L
 		const val PAUSED_PUMP_DELAY_MS = 250L
 		const val MONITOR_INTERVAL_MS = 40L
+		const val VIDEO_MONITOR_INTERVAL_MS = 12L
 		const val PREFILL_TIMEOUT_MS = 750L
 		const val DEFAULT_CROSSFADE_MS = 20
 		const val SHORT_LOOP_CACHE_MAX_SECONDS = 2

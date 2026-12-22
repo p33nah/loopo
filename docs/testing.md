@@ -65,6 +65,16 @@ bash gradlew connectedDebugAndroidTest --console=plain
 
 CI runs x86_64 Android emulators at API 26 and API 36. Device integration tests must run the native library as well as the Kotlin code. Generated fixture input through a view-model entry point exercises application integration, but does not exercise the external document-picker UI or persisted provider grants.
 
+### Local video study
+
+The instrumentation suite uses generated H.264/AAC MP4 and VP8/Vorbis WebM fixtures. It checks decoded picture colors against the audio timeline, including paused seeks, A/B wraps, and a source with an audio start offset. The fixtures are documented in [the instrumentation assets](../app/src/androidTest/assets/README.md).
+
+On a physical device, open a local video from Android's document picker. Close and reopen Loopo to verify the retained permission and paused position, markers, and speed. Repeat with an audio-only file. Try a video without audio and an unsupported file. Record the container, codecs, device, and API for every verified format.
+
+Use the video to check a full-screen scale and pan with two fingers, double-tap reset, mini-player corner snapping, and Android Back. Change speed and repeat a loop with a visible sound cue at both markers. Pause, seek, and confirm the picture follows the seek. Use the same clip to run the voice checks above in both modes. Keep the loop playing while switching modes and moving the framing, and check for audible interruptions and accumulated A/V drift.
+
+While the video plays, confirm the screen stays on beyond its configured timeout. Pause and confirm the normal timeout returns. Press Home and lock the phone. The audio and voice should follow the audio-only lifecycle. When you return, confirm the picture matches the current audio and fullscreen restores its framing. Remove the task from Recents and confirm the audio and microphone stop.
+
 ## Android 15 16 KB runtime
 
 APK alignment and runtime behavior are separate checks. Android's [16 KB page-size guidance](https://developer.android.com/guide/practices/page-sizes) describes the runtime requirement and the Android 15 x86_64 `google_apis_ps16k` emulator image. Use this image to exercise native loading and app behavior under a 16 KB kernel; a virtual audio HAL failure means it cannot verify audible output.

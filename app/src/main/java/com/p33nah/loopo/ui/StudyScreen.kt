@@ -215,7 +215,7 @@ private fun EmptyStudy(onOpenTrack: () -> Unit, modifier: Modifier = Modifier) {
 			Spacer(Modifier.height(8.dp))
 			Text("Pronto per studiare?", color = TextPrimary, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
 			Spacer(Modifier.height(3.dp))
-			Text("Apri un file MP3, WAV o FLAC dal tuo dispositivo.", color = Muted, fontSize = 13.sp)
+			Text("Apri un file audio o video dal tuo dispositivo.", color = Muted, fontSize = 13.sp)
 			Spacer(Modifier.height(6.dp))
 			Button(
 				onClick = onOpenTrack,
@@ -604,12 +604,12 @@ private fun TrackInfo.formatSummary(): String {
 }
 
 private fun TrackInspection.Reason.message(): String = when (this) {
-	TrackInspection.Reason.UNSUPPORTED -> "Formato non supportato. Scegli un MP3, WAV o FLAC."
+	TrackInspection.Reason.UNSUPPORTED -> "Formato non supportato. Scegli un MP3, WAV, FLAC o un video compatibile."
 	TrackInspection.Reason.UNSUPPORTED_CHANNEL_LAYOUT -> "Il brano deve essere mono o stereo."
 	TrackInspection.Reason.NO_AUDIO_TRACK -> "Il file non contiene una traccia audio leggibile."
 	TrackInspection.Reason.INVALID_METADATA -> "Non riesco a leggere durata o formato del brano."
 	TrackInspection.Reason.DECODER_UNAVAILABLE -> "Questo dispositivo non riesce a decodificare il formato del brano."
 	TrackInspection.Reason.AUDIO_OUTPUT_UNAVAILABLE -> "Non riesco ad aprire l'uscita audio del dispositivo."
 	TrackInspection.Reason.ACCESS_DENIED -> "L’accesso al file è scaduto. Riaprilo dal selettore."
-	TrackInspection.Reason.READ_FAILED -> "Non riesco ad accedere al file. Riaprilo dal selettore."
+	TrackInspection.Reason.READ_FAILED -> "Non riesco ad aprire il file. Verifica il formato e riprova dal selettore."
 }

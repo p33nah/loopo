@@ -78,7 +78,7 @@ class StudyScreenTest {
 
 		state = StudyUiState.Error(TrackInspection.Reason.UNSUPPORTED)
 		compose.waitForIdle()
-		compose.onNodeWithText("Formato non supportato. Scegli un MP3, WAV o FLAC.").assertIsDisplayed()
+		compose.onNodeWithText("Formato non supportato. Scegli un MP3, WAV, FLAC o un video compatibile.").assertIsDisplayed()
 		compose.onNodeWithText("Scegli un altro file").performClick()
 		assertEquals(2, openRequests)
 

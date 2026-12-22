@@ -6,7 +6,7 @@ Loopo uses the MIT license. The APK packages its license and the vendored DSP no
 | --- | --- | --- |
 | Signalsmith Stretch | Commit `88061fd4eda56a2353c5d65c74aa3f4ccf76f9da` | MIT |
 | Signalsmith Linear | Tag `0.6.6`, commit `7bb1c8f36794d6980080ce817c91f8da8fe56a66` | MIT |
-| Oboe | Maven `com.google.oboe:oboe:1.11.0` | Apache-2.0 |
+| Oboe | Maven `com.google.oboe:oboe:1.11.2` | Apache-2.0 |
 | Vosk Android | Maven `com.alphacephei:vosk-android:0.3.75` | Apache-2.0 |
 | Vosk Italian model | `vosk-model-small-it-0.22`, downloaded from the versioned Loopo release asset | Apache-2.0 |
 | JNA | Maven `net.java.dev.jna:jna:5.18.1` | Apache-2.0 (selected distribution option) |

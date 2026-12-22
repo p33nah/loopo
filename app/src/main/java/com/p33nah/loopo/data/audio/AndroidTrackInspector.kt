@@ -7,10 +7,11 @@ import android.media.MediaFormat
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.provider.DocumentsContract
-import com.p33nah.loopo.domain.model.TrackId
-import com.p33nah.loopo.domain.model.AudioContainer
-import com.p33nah.loopo.domain.model.TrackInfo
 import com.p33nah.loopo.domain.audio.PcmDecoderResult
+import com.p33nah.loopo.domain.model.AudioContainer
+import com.p33nah.loopo.domain.model.MediaKind
+import com.p33nah.loopo.domain.model.TrackId
+import com.p33nah.loopo.domain.model.TrackInfo
 import java.io.IOException
 
 class AndroidTrackInspector(context: Context) {
@@ -23,9 +24,8 @@ class AndroidTrackInspector(context: Context) {
 			val displayName = sourceMetadata.displayName
 			val extension = displayName.substringAfterLast('.', "").lowercase()
 			val resolverMimeType = resolver.getType(uri)
-			val container = containerFor(extension, resolverMimeType)
-				?: return TrackInspection.Failed(TrackInspection.Reason.UNSUPPORTED)
-			val metadata = if (container == AudioContainer.WAV) {
+			val audioContainer = containerFor(extension, resolverMimeType)
+			val metadata = if (audioContainer == AudioContainer.WAV && resolverMimeType?.startsWith("video/") != true) {
 				when (val opened = WavPcmDecoder.open(resolver, uri)) {
 					is PcmDecoderResult.Failed -> return TrackInspection.Failed(opened.reason.toInspectionReason())
 					is PcmDecoderResult.Ready -> opened.decoder.use { decoder ->
@@ -34,11 +34,29 @@ class AndroidTrackInspector(context: Context) {
 							frames = (decoder as WavPcmDecoder).durationFrames,
 							sampleRate = decoder.format.sampleRate,
 							channels = decoder.format.channelCount,
+							container = AudioContainer.WAV,
 						)
 					}
 				}
 			} else {
-				inspectCompressed(uri) ?: return TrackInspection.Failed(TrackInspection.Reason.NO_AUDIO_TRACK)
+				val tracks = inspectTracks(uri)
+				val container = if (tracks.hasVideo) AudioContainer.MEDIA_CODEC else
+					audioContainer?.takeUnless { it == AudioContainer.WAV }
+						?: return TrackInspection.Failed(TrackInspection.Reason.UNSUPPORTED)
+				val audioFormat = tracks.audio ?: return TrackInspection.Failed(TrackInspection.Reason.NO_AUDIO_TRACK)
+				val mime = audioFormat.getString(MediaFormat.KEY_MIME)
+				val durationUs = audioFormat.longOrNull(MediaFormat.KEY_DURATION)
+				val sampleRate = audioFormat.intOrNull(MediaFormat.KEY_SAMPLE_RATE)
+				val channels = audioFormat.intOrNull(MediaFormat.KEY_CHANNEL_COUNT)
+				if (channels != null && channels !in 1..2) {
+					return TrackInspection.Failed(TrackInspection.Reason.UNSUPPORTED_CHANNEL_LAYOUT)
+				}
+				if (mime == null || durationUs == null || sampleRate == null || channels == null ||
+					sampleRate !in 8_000..192_000 || durationUs <= 0
+				) return TrackInspection.Failed(TrackInspection.Reason.INVALID_METADATA)
+				val frames = framesFromDurationMicros(durationUs, sampleRate)
+				if (frames == null || frames <= 0) return TrackInspection.Failed(TrackInspection.Reason.INVALID_METADATA)
+				TrackMetadata(mime, frames, sampleRate, channels, container)
 			}
 
 			TrackInspection.Ready(
@@ -46,7 +64,8 @@ class AndroidTrackInspector(context: Context) {
 					id = TrackId(uri.toString()),
 					uri = uri,
 					displayName = displayName,
-					container = container,
+					container = metadata.container,
+					mediaKind = if (metadata.container == AudioContainer.MEDIA_CODEC) MediaKind.VIDEO else MediaKind.AUDIO,
 					durationFrames = metadata.frames,
 					sampleRate = metadata.sampleRate,
 					channelCount = metadata.channels,
@@ -65,22 +84,20 @@ class AndroidTrackInspector(context: Context) {
 		}
 	}
 
-	private fun inspectCompressed(uri: Uri): TrackMetadata? {
+	private fun inspectTracks(uri: Uri): CompressedTracks {
 		val extractor = MediaExtractor()
 		return try {
 			extractor.setDataSource(appContext, uri, null)
-			val audioFormat = (0 until extractor.trackCount)
-				.asSequence()
-				.map(extractor::getTrackFormat)
-				.firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
-				?: return null
-			val mime = audioFormat.getString(MediaFormat.KEY_MIME) ?: return null
-			val durationUs = audioFormat.longOrNull(MediaFormat.KEY_DURATION) ?: return null
-			val sampleRate = audioFormat.intOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: return null
-			val channels = audioFormat.intOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: return null
-			if (durationUs <= 0 || sampleRate <= 0 || channels !in 1..2) return null
-			val frames = framesFromDurationMicros(durationUs, sampleRate) ?: return null
-			TrackMetadata(mime, frames, sampleRate, channels)
+			var audio: MediaFormat? = null
+			var hasVideo = false
+			for (index in 0 until extractor.trackCount) {
+				val format = extractor.getTrackFormat(index)
+				val mime = format.getString(MediaFormat.KEY_MIME) ?: continue
+				if (audio == null && mime.startsWith("audio/")) audio = format
+				if (mime.startsWith("video/")) hasVideo = true
+				if (audio != null && hasVideo) break
+			}
+			CompressedTracks(audio, hasVideo)
 		} finally {
 			extractor.release()
 		}
@@ -93,7 +110,15 @@ class AndroidTrackInspector(context: Context) {
 		else -> null
 	}
 
-	private data class TrackMetadata(val mime: String, val frames: Long, val sampleRate: Int, val channels: Int)
+	private data class CompressedTracks(val audio: MediaFormat?, val hasVideo: Boolean)
+
+	private data class TrackMetadata(
+		val mime: String,
+		val frames: Long,
+		val sampleRate: Int,
+		val channels: Int,
+		val container: AudioContainer,
+	)
 
 	private fun com.p33nah.loopo.domain.audio.PcmDecodeFailure.toInspectionReason() = when (this) {
 		com.p33nah.loopo.domain.audio.PcmDecodeFailure.UNSUPPORTED_FORMAT,

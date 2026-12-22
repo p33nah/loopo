@@ -18,6 +18,31 @@ import kotlin.math.max
 @RunWith(AndroidJUnit4::class)
 class MediaCodecPcmDecoderTest {
 	@Test
+	fun initialMp4SeekCountsFramesFromTheFirstAudioSample() {
+		val instrumentation = InstrumentationRegistry.getInstrumentation()
+		val context = instrumentation.targetContext
+		val file = File.createTempFile("offset-audio-", ".mp4", context.cacheDir)
+		try {
+			instrumentation.context.assets.open("video-timeline.mp4").use { input ->
+				file.outputStream().use { output -> input.copyTo(output) }
+			}
+			val opened = AndroidPcmDecoderFactory(context).open(AudioContainer.MEDIA_CODEC, Uri.fromFile(file))
+			val decoder = (opened as? PcmDecoderResult.Ready)?.decoder
+				?: error("Platform decoder could not open the MP4: $opened")
+			decoder.use {
+				val seekFrame = 156_000L
+				assertEquals(PcmSeekResult.Seeked(seekFrame), it.seekToFrame(seekFrame))
+				val tail = it.readFrames(32_768)
+				assertTrue("Expected about a quarter second of audio after the seek: $tail",
+					tail is PcmReadResult.Frames && tail.block.frameCount in 10_000..15_000)
+				assertEquals(PcmReadResult.EndOfStream, it.readFrames(1))
+			}
+		} finally {
+			file.delete()
+		}
+	}
+
+	@Test
 	fun decodesGeneratedMp3AndFlacThroughPlatformCodecAndSeeks() {
 		val instrumentation = InstrumentationRegistry.getInstrumentation()
 		val context = instrumentation.targetContext

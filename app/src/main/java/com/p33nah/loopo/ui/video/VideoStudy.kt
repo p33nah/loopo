@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -147,7 +148,11 @@ internal fun VideoStudy(
 				.size(with(density) { frameSize.width.toDp() }, with(density) { frameSize.height.toDp() })
 				.clip(frameShape)
 				.background(Color.Black)
-				.then(if (fullscreen) Modifier.testTag("video-fullscreen") else Modifier),
+				.then(
+					if (fullscreen) Modifier.testTag("video-fullscreen").semantics {
+						stateDescription = "Zoom ${(zoom * 100).roundToInt()}%"
+					} else Modifier,
+				),
 			contentAlignment = Alignment.Center,
 		) {
 			val mediaSize = if (fullscreen) fullSize else miniSize

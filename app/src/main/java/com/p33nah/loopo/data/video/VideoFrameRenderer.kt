@@ -101,7 +101,6 @@ internal object VideoFrameRenderer {
 				pending = null
 				inputEnded = false
 				outputEnded = false
-				receivedOutput = false
 				activityAtMs = SystemClock.elapsedRealtime()
 			}
 			before = sample
@@ -127,6 +126,8 @@ internal object VideoFrameRenderer {
 			if (!inputEnded) inputEnded = queueInput(extractor, codec)
 			when (val index = codec.dequeueOutputBuffer(info, DEQUEUE_TIMEOUT_US)) {
 				MediaCodec.INFO_TRY_AGAIN_LATER -> {
+					candidate?.let { codec.releaseOutputBuffer(it.index, true) }
+					candidate = null
 					if (SystemClock.elapsedRealtime() - activityAtMs > DECODER_STALL_MS) {
 						throw IOException("Timed out decoding video")
 					}

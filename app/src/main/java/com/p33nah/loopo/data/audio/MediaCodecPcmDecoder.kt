@@ -21,6 +21,8 @@ class MediaCodecPcmDecoder private constructor(
 	private val codec: MediaCodec,
 	override var format: PcmFormat,
 	private var pcmEncoding: Int,
+	private val firstSampleTimeUs: Long,
+	private val inputFormat: MediaFormat,
 ) : PcmDecoder {
 	private val info = MediaCodec.BufferInfo()
 	private var inputEnded = false
@@ -30,6 +32,7 @@ class MediaCodecPcmDecoder private constructor(
 	private var pendingOffset = 0
 	private var pendingCount = 0
 	private var closed = false
+	private var receivedOutput = false
 
 	override fun readFrames(maxFrames: Int): PcmReadResult {
 		if (closed || maxFrames <= 0) return PcmReadResult.Failed(PcmDecodeFailure.READ_FAILED)
@@ -62,8 +65,14 @@ class MediaCodecPcmDecoder private constructor(
 		return try {
 			val timeUs = microsFromFrame(frame, format.sampleRate)
 				?: return PcmSeekResult.Failed(PcmDecodeFailure.INVALID_FILE)
-			extractor.seekTo(timeUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-			codec.flush()
+			extractor.seekTo(Math.addExact(firstSampleTimeUs, timeUs), MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+			if (receivedOutput) {
+				codec.flush()
+			} else {
+				codec.reset()
+				codec.configure(inputFormat, null, null, 0)
+				codec.start()
+			}
 			inputEnded = false
 			outputEnded = false
 			pendingOffset = 0
@@ -73,6 +82,8 @@ class MediaCodecPcmDecoder private constructor(
 		} catch (_: IllegalStateException) {
 			PcmSeekResult.Failed(PcmDecodeFailure.READ_FAILED)
 		} catch (_: IllegalArgumentException) {
+			PcmSeekResult.Failed(PcmDecodeFailure.INVALID_FILE)
+		} catch (_: ArithmeticException) {
 			PcmSeekResult.Failed(PcmDecodeFailure.INVALID_FILE)
 		}
 	}
@@ -100,6 +111,7 @@ class MediaCodecPcmDecoder private constructor(
 			when (val outputIndex = codec.dequeueOutputBuffer(info, TIMEOUT_US)) {
 				MediaCodec.INFO_TRY_AGAIN_LATER -> idleCycles++
 				MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+					receivedOutput = true
 					val outputFormat = codec.outputFormat
 					val sampleRate = outputFormat.integerOrNull(MediaFormat.KEY_SAMPLE_RATE)
 					val channels = outputFormat.integerOrNull(MediaFormat.KEY_CHANNEL_COUNT)
@@ -112,6 +124,7 @@ class MediaCodecPcmDecoder private constructor(
 				}
 				MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED -> Unit
 				else -> {
+					receivedOutput = true
 					idleCycles = 0
 					val isEos = info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0
 					val samples = try {
@@ -127,18 +140,21 @@ class MediaCodecPcmDecoder private constructor(
 							if (info.size % bytesPerFrame != 0) return DecodeResult.Failed(PcmDecodeFailure.READ_FAILED)
 							val totalFrames = info.size / bytesPerFrame
 							val targetFrame = seekTargetFrame
-							val outputStartFrame = framesFromDurationMicros(info.presentationTimeUs, format.sampleRate)
+							val originFrame = framesFromDurationMicros(firstSampleTimeUs, format.sampleRate)
 								?: return DecodeResult.Failed(PcmDecodeFailure.INVALID_FILE)
+							val absoluteFrame = framesFromDurationMicros(info.presentationTimeUs, format.sampleRate)
+								?: return DecodeResult.Failed(PcmDecodeFailure.INVALID_FILE)
+							val outputStartFrame = absoluteFrame - originFrame
 							val outputEndFrame = try {
 								Math.addExact(outputStartFrame, totalFrames.toLong())
 							} catch (_: ArithmeticException) {
 								return DecodeResult.Failed(PcmDecodeFailure.INVALID_FILE)
 							}
-							val framesToDrop = if (targetFrame == null) 0 else
-								(targetFrame - outputStartFrame).coerceIn(0, totalFrames.toLong()).toInt()
 							if (targetFrame != null && outputEndFrame <= targetFrame) {
 								FloatArray(0)
 							} else {
+								val framesToDrop = if (targetFrame != null && targetFrame > outputStartFrame)
+									(targetFrame - outputStartFrame).toInt() else 0
 								val remainingFrames = totalFrames - framesToDrop
 								buffer.position(info.offset + framesToDrop * bytesPerFrame)
 								buffer.limit(info.offset + info.size)
@@ -237,6 +253,11 @@ class MediaCodecPcmDecoder private constructor(
 						return PcmDecoderResult.Failed(PcmDecodeFailure.UNSUPPORTED_FORMAT)
 					}
 				extractor.selectTrack(audioTrack)
+				val firstSampleTimeUs = extractor.sampleTime
+				if (firstSampleTimeUs < 0) {
+					extractor.release()
+					return PcmDecoderResult.Failed(PcmDecodeFailure.INVALID_FILE)
+				}
 				codec = MediaCodec.createDecoderByType(mime)
 				codec.configure(trackFormat, null, null, 0)
 				codec.start()
@@ -252,6 +273,8 @@ class MediaCodecPcmDecoder private constructor(
 						codec,
 						PcmFormat(sampleRate, channels),
 						trackFormat.integerOrNull(MediaFormat.KEY_PCM_ENCODING) ?: AudioFormat.ENCODING_PCM_16BIT,
+						firstSampleTimeUs,
+						trackFormat,
 					),
 				)
 			} catch (_: SecurityException) {

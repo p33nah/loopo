@@ -5,6 +5,8 @@ Loopo è un'app Android per studiare musica partendo dai brani sul tuo dispositi
 ## Studia al tuo ritmo
 
 - Apri brani MP3, WAV e FLAC dal dispositivo.
+- Apri video locali e studia la traccia audio con la stessa forma d'onda e gli stessi controlli.
+- Sposta il mini-player e toccalo per passare a schermo intero. Usa due dita per ingrandire un dettaglio e tocca due volte per ripristinare l'inquadratura.
 - Segui la forma d'onda e scegli un passaggio con i marcatori A e B.
 - Ripeti il passaggio con una transizione graduale tra la fine e l'inizio del ciclo.
 - Cambia la velocità dal 25% al 200% senza cambiare tonalità.

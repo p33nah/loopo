@@ -16,6 +16,7 @@ import com.p33nah.loopo.data.session.AndroidSessionRepository
 import com.p33nah.loopo.data.audio.TrackInspection
 import com.p33nah.loopo.domain.model.AudioContainer
 import com.p33nah.loopo.domain.model.LoopRegion
+import com.p33nah.loopo.domain.model.MediaKind
 import com.p33nah.loopo.domain.model.PlaybackRate
 import com.p33nah.loopo.domain.model.SessionLoadOutcome
 import com.p33nah.loopo.domain.model.SessionSaveOutcome
@@ -33,6 +34,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 @RunWith(AndroidJUnit4::class)
 class MainActivityAudioIntegrationTest {
@@ -257,6 +259,93 @@ class MainActivityAudioIntegrationTest {
 			scenario.close()
 			context.stopService(Intent(context, PlaybackService::class.java))
 			audioFile.delete()
+		}
+	}
+
+	@Test
+	fun mp4AudioProducesWaveformAndRestoresStudySettings() {
+		withVideoFixture("sine-440hz.mp4") { uri ->
+			val position = 48_000L
+			val rate = PlaybackRate(75)
+			val loop = LoopRegion(24_000, 96_000, enabled = true, crossfadeMs = 20)
+			val context = InstrumentationRegistry.getInstrumentation().targetContext
+			val sessions = AndroidSessionRepository(context)
+			ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+				val session = awaitPlaybackSession(scenario)
+				val study = session.study
+				study.openTrack(uri, hasPersistedAccess = false)
+				val ready = waitForValue("MP4 study to load", diagnostic = { study.state.value.toString() }) {
+					study.state.value as? StudyUiState.Ready
+				}
+				assertEquals(MediaKind.VIDEO, ready.inspection.track.mediaKind)
+				val waveform = waitForValue("MP4 audio waveform", diagnostic = { study.waveformState.value.toString() }) {
+					(study.waveformState.value as? WaveformState.Ready)?.data
+				}
+				val peaks = waveform.levels.first().channels.single()
+				assertTrue(peaks.minimum.any { it < -0.05f })
+				assertTrue(peaks.maximum.any { it > 0.05f })
+				session.requestPlay()
+				waitFor("MP4 audio playback to advance", diagnostic = { study.playbackState.value.toString() }) {
+					val playback = study.playbackState.value
+					playback.isPlaying && playback.positionFrame > 0
+				}
+				scenario.onActivity { session.togglePlayback() }
+				waitFor("MP4 audio pause") { !study.playbackState.value.isPlaying }
+				study.setLoopRegion(loop)
+				study.setPlaybackRate(rate)
+				study.seekToFrame(position)
+				waitFor("MP4 study settings") {
+					val playback = study.playbackState.value
+					playback.positionFrame == position && playback.playbackRate == rate && playback.loopRegion == loop
+				}
+				scenario.moveToState(Lifecycle.State.CREATED)
+				val saved = waitForValue("MP4 session checkpoint") {
+					(runBlocking { sessions.load() } as? SessionLoadOutcome.Found)?.session?.takeIf {
+						it.source.uri == uri.toString() && it.positionFrame == position &&
+							it.playbackRate == rate && it.loop == loop
+					}
+				}
+				assertEquals(MediaKind.VIDEO, saved.source.mediaKind)
+			}
+			ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+				val study = awaitPlaybackSession(scenario).study
+				waitFor("MP4 session to request file access") { study.state.value is StudyUiState.RecoveryRequired }
+				study.openTrack(uri, hasPersistedAccess = false)
+				waitFor("MP4 study settings to restore", diagnostic = { study.state.value.toString() }) {
+					val playback = study.playbackState.value
+					study.state.value is StudyUiState.Ready && playback.positionFrame == position &&
+						playback.playbackRate == rate && playback.loopRegion == loop && !playback.isPlaying
+				}
+			}
+		}
+	}
+
+	@Test
+	fun mp4WithoutAudioReportsMissingAudioTrack() {
+		withVideoFixture("video-without-audio.mp4") { uri ->
+			ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+				val study = awaitPlaybackSession(scenario).study
+				study.openTrack(uri, hasPersistedAccess = false)
+				val error = waitForValue("video without audio to be rejected") {
+					study.state.value as? StudyUiState.Error
+				}
+				assertEquals(TrackInspection.Reason.NO_AUDIO_TRACK, error.reason)
+			}
+		}
+	}
+
+	private fun withVideoFixture(assetName: String, test: (Uri) -> Unit) {
+		val instrumentation = InstrumentationRegistry.getInstrumentation()
+		val context = instrumentation.targetContext
+		val file = File.createTempFile("loopo-video-", ".mp4", context.cacheDir)
+		try {
+			instrumentation.context.assets.open(assetName).use { input ->
+				file.outputStream().use { output -> input.copyTo(output) }
+			}
+			test(Uri.fromFile(file))
+		} finally {
+			context.stopService(Intent(context, PlaybackService::class.java))
+			file.delete()
 		}
 	}
 

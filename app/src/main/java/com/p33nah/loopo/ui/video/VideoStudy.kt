@@ -58,6 +58,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import androidx.lifecycle.repeatOnLifecycle
 import com.p33nah.loopo.data.video.VideoFrameRenderer
 import com.p33nah.loopo.domain.audio.PlaybackSnapshot
 import com.p33nah.loopo.domain.model.TrackInfo
@@ -251,29 +252,33 @@ private fun VideoSurface(
 	modifier: Modifier,
 ) {
 	val context = LocalContext.current
-	val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+	val lifecycle = LocalLifecycleOwner.current.lifecycle
+	val lifecycleState by lifecycle.currentStateAsState()
 	val foreground = lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
 	var texture by remember { mutableStateOf<VideoTexture?>(null) }
 	var failed by remember { mutableStateOf(false) }
 	val currentTexture = texture
-	LaunchedEffect(currentTexture, foreground, playbackState) {
-		if (!foreground || currentTexture == null || !currentTexture.acquire()) return@LaunchedEffect
-		failed = false
-		try {
-			val surface = Surface(currentTexture.texture)
+	LaunchedEffect(currentTexture, lifecycle, playbackState) {
+		if (currentTexture == null) return@LaunchedEffect
+		lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+			if (!currentTexture.acquire()) return@repeatOnLifecycle
+			failed = false
 			try {
-				VideoFrameRenderer.render(context.applicationContext, track, surface, playbackState) { ratio ->
-					launch { if (ratio.isFinite() && ratio > 0f) onAspectRatio(ratio) }
+				val surface = Surface(currentTexture.texture)
+				try {
+					VideoFrameRenderer.render(context.applicationContext, track, surface, playbackState) { ratio ->
+						launch { if (ratio.isFinite() && ratio > 0f) onAspectRatio(ratio) }
+					}
+				} finally {
+					surface.release()
 				}
+			} catch (cancelled: CancellationException) {
+				throw cancelled
+			} catch (_: Exception) {
+				failed = true
 			} finally {
-				surface.release()
+				currentTexture.release()
 			}
-		} catch (cancelled: CancellationException) {
-			throw cancelled
-		} catch (_: Exception) {
-			failed = true
-		} finally {
-			currentTexture.release()
 		}
 	}
 	Box(modifier, contentAlignment = Alignment.Center) {

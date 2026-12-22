@@ -46,6 +46,6 @@ Per i dettagli, leggi [l'architettura](docs/architecture.md) e [l'architettura d
 
 ## Installazione e sviluppo
 
-La versione **0.0.1** è disponibile come prerelease su [GitHub Releases](https://github.com/p33nah/loopo/releases/tag/v0.0.1). Lo sviluppo richiede JDK 17 e Android SDK. Per i requisiti aggiornati e i comandi di build e verifica, consulta [Testing](docs/testing.md).
+Scarica l'ultima versione di Loopo da [GitHub Releases](https://github.com/p33nah/loopo/releases/latest). Lo sviluppo richiede JDK 17 e Android SDK. Per i requisiti aggiornati e i comandi di build e verifica, consulta [Testing](docs/testing.md).
 
 Per contribuire, leggi [Contributing](CONTRIBUTING.md). Consulta [Release readiness](docs/release-readiness.md) per lo stato e le verifiche della prima release. Loopo usa la [licenza MIT](LICENSE). Le licenze delle dipendenze sono in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Per segnalare problemi di sicurezza, consulta [Security](SECURITY.md).

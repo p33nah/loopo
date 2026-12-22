@@ -1,6 +1,6 @@
 # Verify Loopo
 
-Use JDK 17, SDK Platform 37.0, Build Tools 36.0.0, NDK 27.0.12077973, and CMake 3.22.1. The Gradle wrapper pins Gradle 9.9.1 and verifies the distribution checksum. Test dependencies are pinned in `app/build.gradle.kts`. Playback accepts mono or stereo PCM at 8 to 192 kHz and rejects unsupported configurations before native allocation.
+Use JDK 17, SDK Platform 37.1, Build Tools 36.0.0, NDK 27.0.12077973, and CMake 3.22.1. The Gradle wrapper pins Gradle 9.9.4 and verifies the distribution checksum. Test dependencies are pinned in `app/build.gradle.kts`. Playback accepts mono or stereo PCM at 8 to 192 kHz and rejects unsupported configurations before native allocation.
 
 Run JVM tests, lint, debug and release packaging, and instrumentation APK compilation in Ubuntu WSL with the Linux toolchain described below:
 
@@ -36,7 +36,7 @@ On Linux and macOS, use `bash gradlew` instead of `gradlew.bat`. JVM boundary te
 
 ### WSL Android toolchain and device install
 
-Run Gradle builds and native checks in Ubuntu WSL with a Linux JDK 17 and Linux Android SDK. A Windows SDK mounted under `/mnt/c` contains `.exe` build tools; Gradle in WSL can report Build Tools as corrupted because it expects Linux tools such as `aapt`. On this machine, login shells load `JAVA_HOME` and `ANDROID_HOME` from `.bashrc`; the JDK and SDK live under `$HOME/.local/share/loopo-toolchain/jdk17` and `$HOME/.local/share/android-sdk`. The SDK packages required by this project are `platforms;android-37.0`, `build-tools;36.0.0`, `ndk;27.0.12077973`, and `cmake;3.22.1`. If provisioning another WSL environment, install the Linux command-line tools from [Android Developers](https://developer.android.com/studio/install), then install those packages with its SDK manager. If the app was previously installed from Windows, copy the existing Windows debug keystore to WSL's `~/.android/debug.keystore` before the first WSL debug build to preserve its install signature and app data; keep the keystore outside the repository.
+Run Gradle builds and native checks in Ubuntu WSL with a Linux JDK 17 and Linux Android SDK. A Windows SDK mounted under `/mnt/c` contains `.exe` build tools; Gradle in WSL can report Build Tools as corrupted because it expects Linux tools such as `aapt`. On this machine, login shells load `JAVA_HOME` and `ANDROID_HOME` from `.bashrc`; the JDK and SDK live under `$HOME/.local/share/loopo-toolchain/jdk17` and `$HOME/.local/share/android-sdk`. The SDK packages required by this project are `platforms;android-37.1`, `build-tools;36.0.0`, `ndk;27.0.12077973`, and `cmake;3.22.1`. If provisioning another WSL environment, install the Linux command-line tools from [Android Developers](https://developer.android.com/studio/install), then install those packages with its SDK manager. If the app was previously installed from Windows, copy the existing Windows debug keystore to WSL's `~/.android/debug.keystore` before the first WSL debug build to preserve its install signature and app data; keep the keystore outside the repository.
 
 For a physical install when Linux `adb` is unavailable, call the Windows SDK bridge from WSL and convert the APK path for Windows:
 
